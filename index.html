@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Validador Uke-A-Uke</title>
+    <style>
+        /* --- ESTILOS VISUAIS (Padrão Hotmart/Seu site) --- */
+        body {
+            font-family: 'Nunito Sans', 'Segoe UI', Roboto, sans-serif;
+            margin: 0;
+            padding: 0;
+            background-color: transparent; /* Fundo transparente para o iframe */
+            color: #333;
+        }
+
+        .container {
+            max-width: 100%;
+            padding: 10px;
+            box-sizing: border-box;
+        }
+
+        /* Telas (Escondidas por padrão) */
+        #screen-login, #screen-upsell, #screen-upload {
+            display: none;
+            animation: fadeIn 0.5s;
+        }
+
+        /* Tela ativa */
+        .active { display: block !important; }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        /* Inputs e Botões */
+        .form-group { margin-bottom: 15px; }
+        
+        input[type="text"], input[type="email"] {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            font-size: 16px;
+            box-sizing: border-box;
+            outline: none;
+        }
+
+        input:focus { border-color: #FF6D00; }
+
+        button {
+            width: 100%;
+            padding: 14px;
+            background-color: #FF6D00;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            font-size: 16px;
+            font-weight: 800;
+            text-transform: uppercase;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+
+        button:hover { background-color: #e65100; }
+        button:disabled { background-color: #ccc; cursor: not-allowed; }
+
+        /* Estilo da Mensagem de Erro/Upsell */
+        .upsell-box {
+            text-align: center;
+            background: #fff;
+            border: 1px solid #ffccbc;
+            border-radius: 8px;
+            padding: 20px;
+        }
+        .upsell-title { color: #d32f2f; font-weight: 800; font-size: 20px; margin-bottom: 10px; }
+        .upsell-btn { background-color: #27ae60; margin-top: 15px; display: inline-block; text-decoration: none; color: white; padding: 12px 20px; border-radius: 5px; font-weight: bold; }
+        .btn-voltar { background: none; border: 1px solid #999; color: #777; margin-top: 10px; padding: 8px; font-size: 12px; }
+        .btn-voltar:hover { background: #eee; }
+
+        /* Loading */
+        .loading { display: none; text-align: center; color: #FF6D00; font-weight: bold; margin-top: 10px; }
+
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        
+        <!-- TELA 1: LOGIN / VALIDAÇÃO -->
+        <div id="screen-login" class="active">
+            <h3 style="text-align:center; color:#FF6D00; margin-top:0;">
+                🔒 Validação de Acesso
+            </h3>
+            <p style="text-align:center; font-size:14px; color:#666; margin-bottom:20px;">
+                Insira seu e-mail de compra para liberar o envio do vídeo.
+            </p>
+
+            <div class="form-group">
+                <input type="text" id="input-nome" placeholder="Seu Nome">
+            </div>
+            <div class="form-group">
+                <input type="email" id="input-email" placeholder="Seu E-mail (usado na compra)">
+            </div>
+            
+            <button onclick="validarUsuario()" id="btn-validar">Verificar Acesso</button>
+            <div class="loading" id="msg-loading">Consultando base de alunos...</div>
+        </div>
+
+        <!-- TELA 2: UPSELL (SEM ACESSO) -->
+        <div id="screen-upsell">
+            <div class="upsell-box">
+                <div class="upsell-title">🚫 Acesso Exclusivo</div>
+                <p>Olá, <strong id="display-nome"></strong>.</p>
+                <p>Não encontramos o e-mail <em><span id="display-email"></span></em> na lista de alunos com acesso à <strong>Análise Personalizada</strong>.</p>
+                <p style="font-size:14px; color:#555;">Este é um recurso Premium. Se você já é aluno e acredita que isso é um erro, verifique se digitou o e-mail correto.</p>
+                
+                <!-- LINK DO CHECKOUT - TROQUE O # PELO SEU LINK -->
+                <a href="#" class="upsell-btn">Quero contratar Análises de Vídeo</a>
+                <br>
+                <button class="btn-voltar" onclick="voltar()">Tentar outro e-mail</button>
+            </div>
+        </div>
+
+        <!-- TELA 3: UPLOAD LIBERADO (SUCESSO) -->
+        <div id="screen-upload">
+            <div style="text-align:center; margin-bottom:15px; padding:10px; background:#e8f5e9; border:1px solid #c8e6c9; border-radius:4px; color:#2e7d32;">
+                ✅ <strong>Acesso Confirmado!</strong> Pode enviar seu vídeo.
+            </div>
+
+            <!-- ========================================== -->
+            <!-- AQUI COMEÇA O SEU CÓDIGO DE UPLOAD (TUS) -->
+            <!-- ========================================== -->
+            <!-- 
+               O código abaixo é apenas um EXEMPLO visual. 
+               Quando formos integrar final, você colocará seu script de upload aqui.
+            -->
+            <div id="area-de-upload-real">
+                <p style="text-align:center; color:#666;">Carregando sistema de envio para a aula: <br><strong id="nome-aula-display">...</strong></p>
+                <!-- Imagine aqui o seu botão "Choose File" do TUS -->
+            </div>
+            <!-- ========================================== -->
+
+        </div>
+
+    </div>
+
+    <script>
+        // URL DO SEU APP SCRIPT (PASSADO POR VOCÊ)
+        const URL_API = "https://script.google.com/macros/s/AKfycbyKUeb4weuq17diKfXqdYmGQeYSN49V9G-J4BvwzRCrG4P--7pHm0EB3qG5AKCyMXr1/exec";
+
+        function validarUsuario() {
+            const nome = document.getElementById('input-nome').value.trim();
+            const email = document.getElementById('input-email').value.trim();
+            const btn = document.getElementById('btn-validar');
+            const loading = document.getElementById('msg-loading');
+
+            if (!nome || !email) {
+                alert("Por favor, preencha nome e e-mail.");
+                return;
+            }
+
+            // Efeito de carregamento
+            btn.disabled = true;
+            btn.style.opacity = "0.7";
+            btn.innerText = "Verificando...";
+            loading.style.display = "block";
+
+            // Chama o Google Sheets
+            fetch(URL_API + "?email=" + encodeURIComponent(email))
+                .then(response => response.json())
+                .then(data => {
+                    loading.style.display = "none";
+                    btn.disabled = false;
+                    btn.innerText = "Verificar Acesso";
+
+                    if (data.acesso === true) {
+                        // SUCESSO
+                        liberarUpload(nome, email);
+                    } else {
+                        // SEM ACESSO
+                        mostrarUpsell(nome, email);
+                    }
+                })
+                .catch(error => {
+                    console.error('Erro:', error);
+                    loading.style.display = "none";
+                    btn.disabled = false;
+                    btn.innerText = "Verificar Acesso";
+                    alert("Erro de conexão. Tente novamente.");
+                });
+        }
+
+        function liberarUpload(nome, email) {
+            // Esconde login, mostra upload
+            document.getElementById('screen-login').classList.remove('active');
+            document.getElementById('screen-upload').classList.add('active');
+
+            // Pega o nome da aula da URL (ex: ?aula=NomeDaAula)
+            const urlParams = new URLSearchParams(window.location.search);
+            const nomeAula = urlParams.get('aula') || "Aula Geral";
+            
+            document.getElementById('nome-aula-display').innerText = nomeAula;
+
+            // AQUI PODEMOS INJETAR SEU CÓDIGO DE UPLOAD REAL
+            console.log("Usuário liberado:", nome, email, "Aula:", nomeAula);
+            
+            // Exemplo: Se precisar passar o email para o TUS, faça aqui.
+        }
+
+        function mostrarUpsell(nome, email) {
+            document.getElementById('display-nome').innerText = nome;
+            document.getElementById('display-email').innerText = email;
+
+            document.getElementById('screen-login').classList.remove('active');
+            document.getElementById('screen-upsell').classList.add('active');
+        }
+
+        function voltar() {
+            document.getElementById('screen-upsell').classList.remove('active');
+            document.getElementById('screen-login').classList.add('active');
+            document.getElementById('input-email').value = "";
+        }
+    </script>
+
+</body>
+</html>
